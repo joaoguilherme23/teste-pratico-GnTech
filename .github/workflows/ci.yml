@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: weather_test
+          POSTGRES_USER: weather_test
+          POSTGRES_PASSWORD: weather_test
+        options: >-
+          --health-cmd "pg_isready -U weather_test -d weather_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+        ports:
+          - 5432:5432
+    env:
+      DATABASE_URL: postgresql+asyncpg://weather_test:weather_test@localhost:5432/weather_test
+      TEST_DATABASE_URL: postgresql+asyncpg://weather_test:weather_test@localhost:5432/weather_test
+      OPENWEATHER_API_KEY: ""
+      HTTP_TIMEOUT_SECONDS: "10"
+      HTTP_MAX_ATTEMPTS: "3"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.6.16"
+          enable-cache: true
+      - name: Instalar dependencias travadas
+        run: uv sync --frozen --all-groups
+      - name: Validar lint
+        run: uv run --frozen ruff check .
+      - name: Aplicar migrations
+        run: uv run --frozen alembic upgrade head
+      - name: Verificar migrations pendentes
+        run: uv run --frozen alembic check
+      - name: Executar testes
+        run: uv run --frozen pytest
