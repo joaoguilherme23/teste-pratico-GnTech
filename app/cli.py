@@ -14,7 +14,7 @@ from app.clients.openweather import (
     OpenWeatherConfigurationError,
     OpenWeatherError,
 )
-from app.core.database import get_session_factory
+from app.core.database import get_engine, get_session_factory
 from app.core.settings import get_settings
 from app.schemas.observacao import CoordenadasSchema, ObservacaoPublicSchema
 from app.services.observacoes import salvar_observacao
@@ -38,9 +38,15 @@ async def run(latitude: float, longitude: float) -> ObservacaoPublicSchema:
         coordenadas.latitude,
         coordenadas.longitude,
     )
-    async with get_session_factory()() as db:
-        observacao = await salvar_observacao(db, dados)
-    return ObservacaoPublicSchema.model_validate(observacao)
+    try:
+        async with get_session_factory()() as db:
+            observacao = await salvar_observacao(db, dados)
+        return ObservacaoPublicSchema.model_validate(observacao)
+    finally:
+        if get_engine.cache_info().currsize:
+            await get_engine().dispose()
+            get_session_factory.cache_clear()
+            get_engine.cache_clear()
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -70,7 +71,8 @@ class OpenWeatherClient:
                     delay = self._delay(tentativa, response.headers.get("Retry-After"))
                     if delay is None:
                         raise OpenWeatherError(
-                            "O provedor de clima não pôde atender a solicitação."
+                            "O provedor solicitou uma espera maior que o limite desta coleta. "
+                            "Tente novamente mais tarde."
                         )
                     await asyncio.sleep(delay)
                     continue
@@ -98,7 +100,8 @@ class OpenWeatherClient:
     @staticmethod
     def _parse_retry_after(value: str) -> float | None:
         try:
-            return max(float(value), 0.0)
+            seconds = float(value)
+            return max(seconds, 0.0) if math.isfinite(seconds) else None
         except ValueError:
             try:
                 retry_at = parsedate_to_datetime(value)
