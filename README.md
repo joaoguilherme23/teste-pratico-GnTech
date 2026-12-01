@@ -199,6 +199,6 @@ Uma chave ativa da OpenWeather é necessária para o passo 2. Os testes com resp
 - Banco interrompido temporariamente: consultas e readiness retornaram `503`; a API se recuperou após o banco reiniciar.
 - Imagem executada sem root e sem os arquivos locais `.env`, `.local` e `.venv`.
 
-A coleta real na OpenWeather não foi executada por ausência de chave. O ambiente é entregue sem observações sintéticas no banco da aplicação.
+A coleta real foi tentada em 1º de dezembro de 2026, mas a OpenWeather retornou HTTP `401` (`Invalid API key`). Foi confirmado que o container carregou a mesma chave configurada no `.env`, sem espaços extras. A validação ponta a ponta com dados reais permanece pendente até o provedor aceitar uma credencial válida; os testes automatizados usam respostas simuladas da OpenWeather e PostgreSQL real para persistência. Nenhuma observação foi gravada nas tentativas recusadas. O ambiente é entregue sem observações sintéticas no banco da aplicação.
 
 Referências: [OpenWeather](https://openweathermap.org/api/current), [FastAPI](https://fastapi.tiangolo.com/), [SQLAlchemy — ON CONFLICT](https://docs.sqlalchemy.org/en/20/dialects/postgresql.html#insert-on-conflict-upsert), [ordem de inicialização no Compose](https://docs.docker.com/compose/how-tos/startup-order/).
